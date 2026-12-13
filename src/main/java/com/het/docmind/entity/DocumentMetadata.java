@@ -25,9 +25,9 @@ public class DocumentMetadata {
 
     @Column(nullable = false)
     private String contentType;
-    private String fileSize;
-    private String totalPages;
-    private String totalChunks;
+    private Long fileSize;
+    private Integer totalPages;
+    private Integer totalChunks;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
