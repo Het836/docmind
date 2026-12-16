@@ -3,6 +3,7 @@ package com.het.docmind.config;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
+import org.modelmapper.ModelMapper;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,6 +11,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ProjectConfig {
 
+    @Bean
     public ChatClient chatClient(ChatClient.Builder builder){
         return builder
                 .defaultSystem("""
@@ -38,5 +40,10 @@ public class ProjectConfig {
                                         .url("https://github.com/het836")
                                 )
                 );
+    }
+
+    @Bean
+    public ModelMapper modelMapper(){
+        return new ModelMapper();
     }
 }
