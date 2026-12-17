@@ -1,11 +1,19 @@
 package com.het.docmind.controller;
 
+import com.het.docmind.dto.*;
+import com.het.docmind.service.RagService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import reactor.core.publisher.Flux;
+
+import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/v1/chat")
@@ -13,14 +21,54 @@ import org.springframework.web.bind.annotation.RestController;
         name = "Chat Management",
         description = "Endpoints for managing chat conversations"
 )
+@RequiredArgsConstructor
 public class ChatController {
 
-    @PostMapping
-    @Operation(
-            summary = "Upload an index document(PDF, DOC, TXT, MD, CSV))",
-            description = "This API is used to upload an index documents file."
-    )
-    public ResponseEntity<String> chat() {
-        return ResponseEntity.ok("Chat response");
+    private final RagService ragService;
+
+    @PostMapping("/query")
+    @Operation(summary = "Ask a question against all documents or a specific document with citations")
+    public ResponseEntity<ApiResponse<ChatResponseDto>> askQuestion(
+            @Valid @RequestBody ChatRequestDto requestDto
+            ){
+        ChatResponseDto chatResponseDto = ragService.askQuestion(requestDto);
+        return ResponseEntity.ok(
+                ApiResponse.
+                <ChatResponseDto>
+                        builder()
+                        .success(true)
+                        .message(null)
+                        .data(chatResponseDto)
+                        .timestamp(LocalDateTime.now())
+                        .build()
+        );
     }
+
+    @PostMapping("/stream")
+    @Operation(summary = "Stream real-time Q&A answer tokens via Server-Sent Events (SSE)")
+    public Flux<String> streamQuestion(
+            @Valid @RequestBody ChatRequestDto requestDto
+    ){
+        return ragService.streamQuestionAnswer(requestDto);
+    }
+
+    @PostMapping("/search/similarity")
+    @Operation(summary = "Perform semantic similarity search on stored document vectors")
+    public ResponseEntity<ApiResponse<SearchResultDto>> searchSimilar(
+            @Valid @RequestBody SearchRequestDto searchRequestDto
+            ){
+        SearchResultDto result = ragService.searchSimilarChunks(searchRequestDto);
+        return ResponseEntity.ok(
+                ApiResponse.
+                        <SearchResultDto>
+                        builder()
+                        .success(true)
+                        .message(null)
+                        .data(result)
+                        .timestamp(LocalDateTime.now())
+                        .build()
+        );
+    }
+
+
 }

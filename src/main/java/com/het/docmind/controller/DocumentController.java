@@ -1,11 +1,22 @@
 package com.het.docmind.controller;
 
+import com.het.docmind.dto.ApiResponse;
+import com.het.docmind.dto.DocumentMetadataDto;
+import com.het.docmind.dto.DocumentResponseDto;
+import com.het.docmind.service.DocumentMetadataService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/documents")
@@ -13,11 +24,101 @@ import org.springframework.web.bind.annotation.RestController;
         name="Documents Management",
         description = "Endpoints for uploading, listing, and managing documents and their vectors embeddings"
 )
+@RequiredArgsConstructor
 public class DocumentController {
 
-    @PostMapping
-    public ResponseEntity<String> uploadDocument() {
-        // Implementation for uploading a document
-        return ResponseEntity.ok("Document uploaded successfully");
+    private final DocumentMetadataService documentMetadataService;
+
+    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(
+            summary = "Upload and index a document(PDF, DOCX, TEXT, MD, CSV)",
+            description = "This api is used to upload and index documents files."
+    )
+    public ResponseEntity<ApiResponse<DocumentResponseDto>> uploadDocument(
+            @RequestParam("file")MultipartFile file
+            ) {
+        // process the file
+        DocumentResponseDto documentResponseDto = documentMetadataService.uploadAndProcess(file);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.<DocumentResponseDto>builder()
+                        .success(true)
+                        .data(documentResponseDto)
+                        .message("Documents uploaded and indexed successfully")
+                        .timestamp(LocalDateTime.now())
+                        .build());
     }
+
+    // API to upload multiple documents
+    @PostMapping(value = "/upload-multiple", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(
+            summary = "Upload and index multiple documents simultaneously",
+            description = "This api is used to upload and index multiple documents."
+    )
+    public ResponseEntity<ApiResponse<List<DocumentResponseDto>>> uploadMultiple(
+            @RequestParam("files")
+            List<MultipartFile> files
+    ){
+        List<DocumentResponseDto> responseDtos = documentMetadataService.uploadMultipleDocuments(files);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(
+                        ApiResponse.<List<DocumentResponseDto>>
+                                        builder()
+                        .message("Documents uploaded and indexed successfully")
+                        .success(true)
+                        .data(responseDtos)
+                        .timestamp(LocalDateTime.now())
+                        .build());
+    }
+
+    // List all uploaded documents.
+    @GetMapping
+    @Operation(summary = "List all uploaded documents and their indexing status")
+    public ResponseEntity<ApiResponse<List<DocumentMetadataDto>>> getAllDocuments(){
+        List<DocumentMetadataDto> docs = documentMetadataService.getAllDocuments();
+
+        return ResponseEntity.ok(
+                ApiResponse.<List<DocumentMetadataDto>>
+                                builder()
+                        .message("All documents are here.")
+                        .success(true)
+                        .data(docs)
+                        .timestamp(LocalDateTime.now())
+                        .build()
+        );
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Get metadata of a specific document by ID")
+    public ResponseEntity<ApiResponse<DocumentMetadataDto>> getDocumentById(
+            @PathVariable UUID id
+    ) {
+        DocumentMetadataDto doc = documentMetadataService.getDocumentById(id);
+        return ResponseEntity.ok(
+                ApiResponse.<DocumentMetadataDto>
+                                builder()
+                        .message("Single document is here.")
+                        .success(true)
+                        .timestamp(LocalDateTime.now())
+                        .data(doc)
+                        .build()
+        );
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a document and purge its vector embeddings from vector store")
+    public ResponseEntity<ApiResponse<Void>> deleteDocument(
+            @PathVariable UUID id
+    ){
+        documentMetadataService.deleteDocument(id);
+        return ResponseEntity.ok(
+                ApiResponse.<Void>
+                                builder()
+                        .message("Document deleted successfully.")
+                        .success(true)
+                        .timestamp(LocalDateTime.now())
+                        .data(null)
+                        .build()
+        );
+    }
+
 }
