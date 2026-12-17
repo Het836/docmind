@@ -32,7 +32,7 @@ public class RagService {
     private final ChatClient chatClient;
 
     //to ask any thing related to document
-    private ChatResponseDto askQuestion(ChatRequestDto request) {
+    public ChatResponseDto askQuestion(ChatRequestDto request) {
 
         long statTime = System.currentTimeMillis();
         log.info("Processing query: '{}', scoped documentId: {}", request.getQuestion(), request.getDocumentId());
@@ -71,7 +71,7 @@ public class RagService {
     }
 
     // this streams
-    private Flux<String> streamQuestionAnswer(ChatRequestDto request) {
+    public Flux<String> streamQuestionAnswer(ChatRequestDto request) {
         log.info("Streaming query: '{}'", request.getQuestion());
         List<Document> relevantDocuments = retrieveRelevantDocuments(
                 request.getQuestion(),
