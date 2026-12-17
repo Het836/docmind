@@ -7,6 +7,7 @@ import com.het.docmind.entity.DocumentStatus;
 import com.het.docmind.exception.DocumentProcessingException;
 import com.het.docmind.exception.ResourceNotFoundException;
 import com.het.docmind.repository.DocumentMetadataRepo;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
@@ -41,6 +42,7 @@ public class DocumentMetadataService {
     private String vectorSchemaName;
 
     // Method to upload and parse document
+//    @Transactional
     public DocumentResponseDto uploadAndProcess(MultipartFile file) {
 
         String fileName = file.getOriginalFilename() == null ? "document" : file.getOriginalFilename();
@@ -84,6 +86,7 @@ public class DocumentMetadataService {
         }
     }
 
+//    @Transactional
     public List<DocumentResponseDto> uploadMultipleDocuments(List<MultipartFile> files) {
         List<DocumentResponseDto> responses = new ArrayList<>();
 
@@ -122,6 +125,7 @@ public class DocumentMetadataService {
         return modelMapper.map(documentMetadata, DocumentMetadataDto.class);
     }
 
+//    @Transactional
     public void deleteDocument(UUID id) {
         DocumentMetadata documentMetadata = documentMetadataRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Document with given id not found !!"));
