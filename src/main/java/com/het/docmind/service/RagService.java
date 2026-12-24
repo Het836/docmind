@@ -2,11 +2,15 @@ package com.het.docmind.service;
 
 import com.het.docmind.config.AppProperties;
 import com.het.docmind.dto.*;
+import com.het.docmind.entity.Conversation;
+import com.het.docmind.entity.User;
+import com.het.docmind.repository.ConversationRepository;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -15,10 +19,12 @@ import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
-import javax.print.Doc;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -26,22 +32,39 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class RagService {
     private static final Logger log = LoggerFactory.getLogger(RagService.class);
+    private static final Set<String> SIMPLE_CONVERSATIONAL_MESSAGES = Set.of(
+            "hi", "hi there", "hello", "hello there", "hey", "hey there", "howdy",
+            "good morning", "good afternoon", "good evening", "how are you",
+            "thanks", "thank you", "bye", "goodbye"
+    );
 
     private final VectorStore vectorStore;
     private final AppProperties appProperties;
     private final ChatClient chatClient;
 
+    private final ConversationRepository conversationRepository;
+
     //to ask any thing related to document
-    public ChatResponseDto askQuestion(ChatRequestDto request) {
+    public ChatResponseDto askQuestion(ChatRequestDto request, User user) {
 
         long statTime = System.currentTimeMillis();
+
+        String conversationId = request.getConversationId() != null
+                ? request.getConversationId()
+                : UUID.randomUUID().toString();
+
+        ensureConversationExists(conversationId, user, request.getQuestion());
+
         log.info("Processing query: '{}', scoped documentId: {}", request.getQuestion(), request.getDocumentId());
-        List<Document> similarDocs = this.retrieveRelevantDocuments(
-                request.getQuestion(),
-                request.getDocumentId(),
-                request.getTopK(),
-                request.getMinSimilarity()
-        );
+        List<Document> similarDocs = isSimpleConversationalMessage(request.getQuestion())
+                ? Collections.emptyList()
+                : retrieveRelevantDocuments(
+                        request.getQuestion(),
+                        request.getDocumentId(),
+                        request.getTopK(),
+                        request.getMinSimilarity(),
+                        user
+                );
 
         List<CitationDto> citations = similarDocs
                 .stream()
@@ -50,11 +73,11 @@ public class RagService {
 
         String contextText = buildContextString(similarDocs);
 
-        String prompt = buildPrompt(request.getQuestion(), contextText);
-
         String answer = this.chatClient
                 .prompt()
-                .user(prompt)
+                .system(s -> s.param("doc_context", contextText))
+                .user(request.getQuestion())
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))
                 .call()
                 .content();
 
@@ -63,29 +86,58 @@ public class RagService {
 
         return ChatResponseDto.builder()
                 .answer(answer)
-                .conversationId(request.getConversationId()!=null ? request.getConversationId() : UUID.randomUUID().toString())
+                .conversationId(conversationId)
                 .citations(citations)
                 .responseTimeMs(responseTime)
                 .build();
 
     }
 
+    private void ensureConversationExists(String coversationId, User user, @NotBlank(message = "Question cannot be empty") String question) {
+
+        conversationRepository.findByIdAndUser(coversationId, user)
+                .orElseGet(() -> {
+                    String title = question.length() > 50 ? question.substring(0,47)+"..." : question;
+                    return conversationRepository.save(
+                            Conversation.builder()
+                                    .id(coversationId)
+                                    .title(title)
+                                    .user(user)
+                                    .createdAt(LocalDateTime.now())
+                                    .updatedAt(LocalDateTime.now())
+                                    .build()
+                    );
+                });
+    }
+
     // this streams
-    public Flux<String> streamQuestionAnswer(ChatRequestDto request) {
+    public Flux<String> streamQuestionAnswer(ChatRequestDto request, User user) {
         log.info("Streaming query: '{}'", request.getQuestion());
-        List<Document> relevantDocuments = retrieveRelevantDocuments(
-                request.getQuestion(),
-                request.getDocumentId(),
-                request.getTopK(),
-                request.getMinSimilarity()
-        );
+        List<Document> relevantDocuments = isSimpleConversationalMessage(request.getQuestion())
+                ? Collections.emptyList()
+                : retrieveRelevantDocuments(
+                        request.getQuestion(),
+                        request.getDocumentId(),
+                        request.getTopK(),
+                        request.getMinSimilarity(),
+                        user
+                );
         String contextText = buildContextString(relevantDocuments);
-        String userPrompt = buildPrompt(request.getQuestion(), contextText);
 
         return chatClient.prompt()
-                .user(userPrompt)
+                .system(s -> s.param("doc_context", contextText))
+                .user(request.getQuestion())
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, request.getConversationId()))
                 .stream()
                 .content();
+    }
+
+    private boolean isSimpleConversationalMessage(String question) {
+        String normalized = question.toLowerCase(Locale.ROOT)
+                .replaceAll("[^\\p{L}\\p{N}\\s]", "")
+                .replaceAll("\\s+", " ")
+                .strip();
+        return SIMPLE_CONVERSATIONAL_MESSAGES.contains(normalized);
     }
 
     private String buildContextString(List<Document> similarDocs) {
@@ -102,37 +154,14 @@ public class RagService {
                 .collect(Collectors.joining("\n\n---\n\n"));
     }
 
-    private String buildPrompt(@NotBlank(message = "Question cannot be empty") String question, String contextText) {
-        if (contextText != null && !contextText.isBlank()) {
-            return String.format("""
-                           Document Context:
-                           ---------------------
-                           %s
-                           ---------------------                                        
-                           User Message / Question: %s             
-                           Instructions:
-                           - If the user's question relates to the document context above, prioritize answering using that context and reference key sections.
-                           - If the user is asking a general question, greeting, or discussing topics beyond the document context, respond helpfully and conversationally using your general knowledge while weaving in relevant document context if applicable
-                    
-                    """, contextText, question);
-        } else {
-            return String.format("""
-                       User Message / Question:
-                       %s                         
-                       Instructions:
-                          - Respond helpfully, accurately, and conversationally to the user's message using your broad knowledge base.
-                    
-                    """, question);
-        }
-    }
-
-    public SearchResultDto searchSimilarChunks(SearchRequestDto request) {
+    public SearchResultDto searchSimilarChunks(SearchRequestDto request, User user) {
 
         List<Document> matchedDocs = retrieveRelevantDocuments(
                 request.getQuery(),
                 request.getDocumentId(),
                 request.getTopK(),
-                request.getSimilaritySearch()
+                request.getSimilaritySearch(),
+                user
         );
 
         List<CitationDto> citations = matchedDocs.stream()
@@ -187,8 +216,10 @@ public class RagService {
                 .build();
     }
 
+
+    // This is a very important document that fetches a similar result from Vector  DB.
     private List<Document> retrieveRelevantDocuments(
-            @NotBlank(message = "Query cannot be empty") String query, UUID documentId, Integer topK, Double similaritySearch
+            @NotBlank(message = "Query cannot be empty") String query, UUID documentId, Integer topK, Double similaritySearch, User user
     ) {
         int effectiveTopK = (topK != null) ? topK : appProperties.getRag().getTopK();
         Double effectiveSimilaritySearch = (similaritySearch != null) ? similaritySearch : appProperties.getRag().getSimilarityThreshold();
@@ -202,14 +233,22 @@ public class RagService {
             searchRequestBuilder.similarityThreshold(effectiveSimilaritySearch);
         }
 
+        FilterExpressionBuilder feb = new FilterExpressionBuilder();
+        Filter.Expression filterExpression;
         if(documentId != null){
             log.info("Filtering from document :");
-            FilterExpressionBuilder feb = new FilterExpressionBuilder();
-            searchRequestBuilder.filterExpression(
-                    feb.eq("documentId",documentId.toString())
-                            .build()
-            );
+
+            filterExpression =
+                    feb.and(
+                            // Introduce user ID filter.
+                            feb.eq("userId", user.getId().toString()),
+                            feb.eq("documentId", documentId.toString())
+                            )
+                    .build();
+        }else{
+            filterExpression = feb.eq("userId", user.getId().toString()).build();
         }
+        searchRequestBuilder.filterExpression(filterExpression);
 
         try {
             List<Document> documents = vectorStore.similaritySearch(searchRequestBuilder.build());

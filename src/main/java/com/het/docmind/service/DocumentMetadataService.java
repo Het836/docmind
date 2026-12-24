@@ -4,6 +4,7 @@ import com.het.docmind.dto.DocumentMetadataDto;
 import com.het.docmind.dto.DocumentResponseDto;
 import com.het.docmind.entity.DocumentMetadata;
 import com.het.docmind.entity.DocumentStatus;
+import com.het.docmind.entity.User;
 import com.het.docmind.exception.DocumentProcessingException;
 import com.het.docmind.exception.ResourceNotFoundException;
 import com.het.docmind.repository.DocumentMetadataRepo;
@@ -43,12 +44,13 @@ public class DocumentMetadataService {
 
     // Method to upload and parse document
 //    @Transactional
-    public DocumentResponseDto uploadAndProcess(MultipartFile file) {
+    public DocumentResponseDto uploadAndProcess(MultipartFile file, User user) {
 
         String fileName = file.getOriginalFilename() == null ? "document" : file.getOriginalFilename();
         String contentType = file.getContentType() == null ? "application/octet-stream" : file.getContentType();
 
         // document meta data create
+        // Storing user details with document metadata
         DocumentMetadata documentMetadata = DocumentMetadata
                 .builder()
                 .fileName(fileName)
@@ -56,6 +58,7 @@ public class DocumentMetadataService {
                 .status(DocumentStatus.UPLOADING)
                 .fileSize(file.getSize())
                 .createdAt(LocalDateTime.now())
+                .user(user)
                 .build();
 
         // save the document meta data
@@ -72,6 +75,7 @@ public class DocumentMetadataService {
                     .chunksCreated(chunksCreated)
                     .status(documentMetadata.getStatus())
                     .message("Document successfully processed and indexed.")
+                    .userId(user.getId())
                     .build();
         } catch (Exception ex) {
             documentMetadata.setStatus(DocumentStatus.FAILED);
@@ -87,13 +91,13 @@ public class DocumentMetadataService {
     }
 
 //    @Transactional
-    public List<DocumentResponseDto> uploadMultipleDocuments(List<MultipartFile> files) {
+    public List<DocumentResponseDto> uploadMultipleDocuments(List<MultipartFile> files, User user) {
         List<DocumentResponseDto> responses = new ArrayList<>();
 
         for (MultipartFile file : files) {
             String fileName = file.getOriginalFilename() == null ? "document" : file.getOriginalFilename();
             try {
-                responses.add(this.uploadAndProcess(file));
+                responses.add(this.uploadAndProcess(file, user));
             } catch (Exception ex) {
                 log.warn("Skipping failed document upload: {}", fileName, ex);
                 responses.add(DocumentResponseDto.builder()
@@ -109,10 +113,20 @@ public class DocumentMetadataService {
     }
 
 
+    // to get all the documents: This method is useful for admin
     public List<DocumentMetadataDto> getAllDocuments() {
         List<DocumentMetadata> allDocs = documentMetadataRepo.findAllByOrderByCreatedAtDesc();
 
         return allDocs
+                .stream()
+                .map(docMetadata -> modelMapper.map(docMetadata, DocumentMetadataDto.class))
+                .toList();
+    }
+
+    public List<DocumentMetadataDto> getAllDocumentsByUser(User user) {
+        List<DocumentMetadata> userDocs = documentMetadataRepo.findByUserOrderByCreatedAtDesc(user);
+
+        return userDocs
                 .stream()
                 .map(docMetadata -> modelMapper.map(docMetadata, DocumentMetadataDto.class))
                 .toList();

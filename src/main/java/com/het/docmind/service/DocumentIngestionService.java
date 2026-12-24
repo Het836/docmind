@@ -59,6 +59,8 @@ public class DocumentIngestionService {
                 enrichedMetadata.put("fileName", metadata.getFileName());
                 enrichedMetadata.put("contentType", metadata.getContentType());
                 enrichedMetadata.put("chunkIndex", i);
+                // Attaching user ID to its document - Imp for user based document
+                enrichedMetadata.put("userId", metadata.getUser().getId().toString());
                 // Preserve or calculate page number if available
                 Object pageNumber = chunk.getMetadata().get("page_number");
                 if(pageNumber == null){

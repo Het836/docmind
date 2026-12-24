@@ -3,6 +3,7 @@ package com.het.docmind.controller;
 import com.het.docmind.dto.ApiResponse;
 import com.het.docmind.dto.DocumentMetadataDto;
 import com.het.docmind.dto.DocumentResponseDto;
+import com.het.docmind.entity.User;
 import com.het.docmind.service.DocumentMetadataService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -11,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -35,10 +38,13 @@ public class DocumentController {
             description = "This api is used to upload and index documents files."
     )
     public ResponseEntity<ApiResponse<DocumentResponseDto>> uploadDocument(
-            @RequestParam("file")MultipartFile file
+            @RequestParam("file")MultipartFile file,
+            Authentication authernication
             ) {
+
+        User user = (User) authernication.getPrincipal();
         // process the file
-        DocumentResponseDto documentResponseDto = documentMetadataService.uploadAndProcess(file);
+        DocumentResponseDto documentResponseDto = documentMetadataService.uploadAndProcess(file, user);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.<DocumentResponseDto>builder()
                         .success(true)
@@ -56,9 +62,12 @@ public class DocumentController {
     )
     public ResponseEntity<ApiResponse<List<DocumentResponseDto>>> uploadMultiple(
             @RequestParam("files")
-            List<MultipartFile> files
+            List<MultipartFile> files,
+            Authentication authentication
     ){
-        List<DocumentResponseDto> responseDtos = documentMetadataService.uploadMultipleDocuments(files);
+
+        User user = (User) authentication.getPrincipal();
+        List<DocumentResponseDto> responseDtos = documentMetadataService.uploadMultipleDocuments(files, user);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(
                         ApiResponse.<List<DocumentResponseDto>>
@@ -70,11 +79,14 @@ public class DocumentController {
                         .build());
     }
 
-    // List all uploaded documents.
-    @GetMapping
+    // List all uploaded documents of logged in user
+    @GetMapping("/user")
     @Operation(summary = "List all uploaded documents and their indexing status")
-    public ResponseEntity<ApiResponse<List<DocumentMetadataDto>>> getAllDocuments(){
-        List<DocumentMetadataDto> docs = documentMetadataService.getAllDocuments();
+    public ResponseEntity<ApiResponse<List<DocumentMetadataDto>>> getAllDocumentOfLoggedInUser(
+            Authentication authentication
+    ){
+        User user = (User) authentication.getPrincipal();
+        List<DocumentMetadataDto> docs = documentMetadataService.getAllDocumentsByUser(user);
 
         return ResponseEntity.ok(
                 ApiResponse.<List<DocumentMetadataDto>>
@@ -83,6 +95,24 @@ public class DocumentController {
                         .success(true)
                         .data(docs)
                         .timestamp(LocalDateTime.now())
+                        .build()
+        );
+    }
+
+    //    list all uploaded documents
+//    Method for admin
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping
+    @Operation(summary = "List all uploaded documents and their indexing status")
+    public ResponseEntity<ApiResponse<List<DocumentMetadataDto>>> getAllDocuments(){
+        java.util.List<DocumentMetadataDto> documents =documentMetadataService.getAllDocuments();
+        return ResponseEntity.ok(
+                ApiResponse.<List<DocumentMetadataDto>>
+                                builder()
+                        .message("All documents is here")
+                        .success(true)
+                        .timestamp(LocalDateTime.now())
+                        .data(documents)
                         .build()
         );
     }
