@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Brain, MessageSquare, Search, Layers, Upload, PanelLeft, FileText, ChevronRight,
+  Sparkles, MessageCircle, Search, Layers, CloudUpload, PanelLeft, FileText, ChevronRight,
   LogOut, Shield, ChevronDown
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -21,7 +21,7 @@ const Navbar: React.FC<NavbarProps> = ({ onUploadClick }) => {
   const menuRef = useRef<HTMLDivElement>(null);
 
   const tabs: { id: 'chat' | 'search' | 'chunks'; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'chat', label: 'Chat', icon: MessageSquare },
+    { id: 'chat', label: 'Chat', icon: MessageCircle },
     { id: 'search', label: 'Search', icon: Search },
     { id: 'chunks', label: 'Chunks', icon: Layers },
   ];
@@ -54,6 +54,7 @@ const Navbar: React.FC<NavbarProps> = ({ onUploadClick }) => {
       <div className="flex items-center gap-3 w-64 flex-shrink-0">
         <button
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+          aria-label="Toggle sidebar"
           className="p-1.5 hover:bg-[#1e293b] rounded-lg transition-colors group cursor-pointer"
           title="Toggle sidebar"
         >
@@ -61,8 +62,8 @@ const Navbar: React.FC<NavbarProps> = ({ onUploadClick }) => {
         </button>
 
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center shadow-sm shadow-indigo-500/40">
-            <Brain className="w-4 h-4 text-white" />
+          <div className="w-7 h-7 bg-[#16242B] border border-[#263740] rounded-lg flex items-center justify-center">
+            <Sparkles className="w-4 h-4 text-teal-400" />
           </div>
           <span className="text-sm font-bold text-white tracking-tight">DocMind</span>
           <span className="hidden sm:block text-[10px] font-semibold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-1.5 py-0.5 rounded-full">
@@ -78,6 +79,7 @@ const Navbar: React.FC<NavbarProps> = ({ onUploadClick }) => {
             <button
               key={id}
               onClick={() => setActiveTab(id)}
+              aria-label={label}
               className={clsx(
                 'flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer',
                 activeTab === id
@@ -104,9 +106,10 @@ const Navbar: React.FC<NavbarProps> = ({ onUploadClick }) => {
 
         <button
           onClick={onUploadClick}
+          aria-label="Upload documents"
           className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium rounded-xl transition-all shadow-sm shadow-indigo-500/30 hover:shadow-indigo-500/40 cursor-pointer"
         >
-          <Upload className="w-3.5 h-3.5" />
+          <CloudUpload className="w-3.5 h-3.5" />
           <span className="hidden sm:block">Upload</span>
         </button>
 

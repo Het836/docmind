@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
-  MessageSquare, Plus, Trash2, Clock, MessageSquarePlus, Search, Edit2, Check, X
+  MessageSquare, Plus, Trash2, Clock, MessageSquarePlus, Search, Edit2, Check, X, ArrowRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useConversationStore } from '../store/conversationStore';
@@ -320,7 +320,7 @@ export const ChatsPanel: React.FC = () => {
               onClick={handleNewChat}
               className="mt-3 inline-flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300 font-medium underline underline-offset-4 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
             >
-              Start first chat &rarr;
+              Start first chat <ArrowRight className="w-3 h-3" aria-hidden="true" />
             </button>
           </motion.div>
         ) : filteredConversations.length === 0 ? (

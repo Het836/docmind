@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Layers, Loader2, FileText, RefreshCw, ChevronDown, ChevronUp,
-  Search, Hash, BookOpen, Database, Copy, Check, Tag,
+  Search, Hash, BookOpen, Database, Copy, Check, Tag, X,
 } from 'lucide-react';
 import { chatApi } from '../services/api';
 import { useDocumentStore } from '../store/documentStore';
@@ -186,8 +186,8 @@ const ChunksView: React.FC = () => {
         </div>
 
         {/* Vector query input */}
-        <div className="flex gap-2 mb-3">
-          <div className="flex-1 flex items-center gap-2 bg-[#1e293b] border border-[#334155] rounded-xl px-3 py-2 focus-within:border-indigo-500/50 transition-colors">
+        <div className="flex gap-2 mb-3 min-w-0">
+          <div className="flex-1 min-w-0 flex items-center gap-2 bg-[#1e293b] border border-[#334155] rounded-xl px-3 py-2 focus-within:border-indigo-500/50 transition-colors">
             <Database className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
             <input
               type="text"
@@ -195,13 +195,13 @@ const ChunksView: React.FC = () => {
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && loadChunks()}
               placeholder="Vector search query (leave blank for all)"
-              className="flex-1 bg-transparent text-sm text-white placeholder-slate-500 outline-none"
+              className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-slate-500 outline-none"
             />
           </div>
           <button
             onClick={() => loadChunks()}
             disabled={isLoading}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm font-medium rounded-xl transition-all shadow-sm shadow-indigo-500/25"
+            className="flex shrink-0 items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm font-medium rounded-xl transition-all shadow-sm shadow-indigo-500/25"
           >
             {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <BookOpen className="w-4 h-4" />}
             Load
@@ -217,10 +217,12 @@ const ChunksView: React.FC = () => {
               value={textFilter}
               onChange={(e) => setTextFilter(e.target.value)}
               placeholder="Filter chunks by text content…"
-              className="flex-1 bg-transparent text-sm text-white placeholder-slate-500 outline-none"
+              className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-slate-500 outline-none"
             />
             {textFilter && (
-              <button onClick={() => setTextFilter('')} className="text-slate-500 hover:text-white text-xs">✕</button>
+              <button onClick={() => setTextFilter('')} className="text-slate-500 hover:text-white text-xs" aria-label="Clear text filter">
+                <X className="w-3.5 h-3.5" />
+              </button>
             )}
           </div>
         )}

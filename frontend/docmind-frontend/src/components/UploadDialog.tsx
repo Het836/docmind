@@ -1,8 +1,8 @@
 import React, { useState, useCallback } from 'react';
 import { useDropzone } from 'react-dropzone';
 import {
-  X, Upload, FileText, CheckCircle, AlertCircle, Loader2, Plus,
-  File, FileImage, FileCode, FilePieChart, Trash2
+  X, CloudUpload, FileText, CheckCircle, AlertCircle, Loader2, Plus,
+  File, FileType, FileCode, FilePieChart, Trash2
 } from 'lucide-react';
 import { documentApi } from '../services/api';
 import { useDocumentStore } from '../store/documentStore';
@@ -34,7 +34,7 @@ function getFileIcon(name: string) {
   if (ext === 'pdf') return <FileText className="w-4 h-4 text-red-400" />;
   if (ext === 'csv') return <FilePieChart className="w-4 h-4 text-green-400" />;
   if (ext === 'md') return <FileCode className="w-4 h-4 text-purple-400" />;
-  if (ext === 'docx') return <FileImage className="w-4 h-4 text-blue-400" />;
+  if (ext === 'docx') return <FileType className="w-4 h-4 text-blue-400" />;
   return <File className="w-4 h-4 text-slate-400" />;
 }
 
@@ -114,7 +114,7 @@ const UploadDialog: React.FC<UploadDialogProps> = ({ isOpen, onClose }) => {
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#334155]">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 bg-indigo-500/20 rounded-xl flex items-center justify-center">
-              <Upload className="w-4 h-4 text-indigo-400" />
+              <CloudUpload className="w-4 h-4 text-indigo-400" />
             </div>
             <div>
               <h2 className="text-base font-semibold text-white">Upload Documents</h2>
@@ -152,11 +152,11 @@ const UploadDialog: React.FC<UploadDialogProps> = ({ isOpen, onClose }) => {
                 'w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-300',
                 isDragActive ? 'bg-indigo-500/20 scale-110' : 'bg-[#0f172a] group-hover:scale-105'
               )}>
-                <Upload className={clsx('w-6 h-6 transition-colors', isDragActive ? 'text-indigo-400' : 'text-slate-400')} />
+                <CloudUpload className={clsx('w-6 h-6 transition-colors', isDragActive ? 'text-indigo-400' : 'text-slate-400')} />
               </div>
               <div>
                 <p className="text-white font-medium">
-                  {isDragActive ? '✨ Drop to upload' : 'Drag & drop files here'}
+                  {isDragActive ? 'Drop to upload' : 'Drag & drop files here'}
                 </p>
                 <p className="text-slate-400 text-sm mt-1">
                   or <span className="text-indigo-400 hover:underline">click to browse</span>
@@ -232,7 +232,7 @@ const UploadDialog: React.FC<UploadDialogProps> = ({ isOpen, onClose }) => {
                     )}
                     {uf.status === 'done' && uf.result && (
                       <p className="text-xs text-green-400 mt-1">
-                        ✓ {uf.result.chunksCreated ?? 0} chunks indexed
+                        <><CheckCircle className="inline-block w-3.5 h-3.5 mr-1 align-[-2px]" aria-hidden="true" />{uf.result.chunksCreated ?? 0} chunks indexed</>
                       </p>
                     )}
                   </div>

@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import {
   FileText, Trash2, ChevronDown, ChevronUp,
   CheckCircle, Clock, AlertCircle, Loader2,
-  Upload, RefreshCw, X, FileType, FilePieChart, File,
-  FolderOpen, MessageSquare
+  CloudUpload, RefreshCw, X, FileType, FilePieChart, File,
+  Files, MessageSquare
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDocumentStore } from '../store/documentStore';
@@ -26,7 +26,7 @@ function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-function getFileEmoji(contentType: string): React.ReactNode {
+function getFileIcon(contentType: string): React.ReactNode {
   if (contentType.includes('pdf')) return <FileText className="w-4 h-4 text-red-400" />;
   if (contentType.includes('word') || contentType.includes('docx')) return <FileType className="w-4 h-4 text-blue-400" />;
   if (contentType.includes('csv')) return <FilePieChart className="w-4 h-4 text-emerald-400" />;
@@ -119,7 +119,7 @@ const DocumentItem: React.FC<{ doc: DocumentMetadataDto }> = ({ doc }) => {
           'p-1.5 rounded-lg flex-shrink-0 mt-0.5 transition-colors',
           isSelected ? 'bg-indigo-500/20' : 'bg-slate-950'
         )}>
-          {getFileEmoji(doc.contentType)}
+          {getFileIcon(doc.contentType)}
         </div>
 
         <div className="flex-1 min-w-0">
@@ -254,7 +254,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onUploadClick }) => {
                   : 'text-slate-400 hover:text-white'
               )}
             >
-              <FolderOpen className="w-3.5 h-3.5" />
+              <Files className="w-3.5 h-3.5" />
               <span>Docs</span>
               <span className={clsx('text-[10px] px-1.5 py-0.2 rounded-full font-mono', sidebarTab === 'documents' ? 'bg-indigo-700' : 'bg-slate-950 text-slate-400')}>
                 {documents.length}
@@ -310,7 +310,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onUploadClick }) => {
                 aria-label="Upload documents"
                 className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-xs sm:text-sm font-medium rounded-xl transition-all shadow-lg shadow-indigo-600/20 hover:shadow-indigo-600/30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
-                <Upload className="w-4 h-4" />
+                <CloudUpload className="w-4 h-4" />
                 <span>Upload Documents</span>
               </button>
             </div>
@@ -355,7 +355,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onUploadClick }) => {
                     onClick={onUploadClick}
                     className="mt-3 text-xs text-indigo-400 hover:text-indigo-300 font-medium underline underline-offset-4 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
                   >
-                    Upload first document &rarr;
+                    Upload first document <CloudUpload className="w-3 h-3" aria-hidden="true" />
                   </button>
                 </motion.div>
               ) : (

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Search, Loader2, FileText, ChevronDown, ChevronUp,
   AlertCircle, Layers, SlidersHorizontal, Tag,
-  BarChart2,
+  BarChart2, BookOpen, Check, X,
 } from 'lucide-react';
 import { chatApi } from '../services/api';
 import { useDocumentStore } from '../store/documentStore';
@@ -10,18 +10,23 @@ import type { CitationDto, SearchResultDto } from '../types';
 import { clsx } from 'clsx';
 import toast from 'react-hot-toast';
 
-const SEARCH_TYPES = [
-  { label: 'All', icon: '🔍', placeholder: 'Search any concept, topic or keyword…', color: 'indigo' },
-  { label: 'Clauses', icon: '📜', placeholder: 'Find specific clauses or provisions…', color: 'blue' },
-  { label: 'Facts & Data', icon: '📊', placeholder: 'Find facts, figures and statistics…', color: 'emerald' },
-  { label: 'Definitions', icon: '📚', placeholder: 'Look up defined terms…', color: 'purple' },
+const SEARCH_TYPES: {
+  label: string;
+  icon: React.FC<{ className?: string }>;
+  placeholder: string;
+  color: string;
+}[] = [
+  { label: 'All', icon: Search, placeholder: 'Search any concept, topic or keyword…', color: 'indigo' },
+  { label: 'Clauses', icon: FileText, placeholder: 'Find specific clauses or provisions…', color: 'blue' },
+  { label: 'Facts & Data', icon: BarChart2, placeholder: 'Find facts, figures and statistics…', color: 'emerald' },
+  { label: 'Definitions', icon: BookOpen, placeholder: 'Look up defined terms…', color: 'purple' },
 ];
 
 const COLOR_MAP: Record<string, string> = {
   indigo: 'bg-indigo-600 text-white',
-  blue: 'bg-blue-600 text-white',
-  emerald: 'bg-emerald-600 text-white',
-  purple: 'bg-purple-600 text-white',
+  blue: 'bg-indigo-600 text-white',
+  emerald: 'bg-indigo-600 text-white',
+  purple: 'bg-indigo-600 text-white',
 };
 
 function getScoreColor(score: number) {
@@ -158,7 +163,7 @@ const SearchView: React.FC = () => {
             </div>
             <h2 className="text-sm font-semibold text-white">Semantic Search</h2>
             {selectedDoc && (
-              <span className="text-xs bg-indigo-500/15 text-indigo-400 px-2 py-0.5 rounded-full border border-indigo-500/25">
+              <span className="text-xs bg-indigo-500/15 text-indigo-400 px-2 py-0.5 rounded-full border border-indigo-500/25 min-w-0 max-w-[35vw] truncate">
                 {selectedDoc.filename}
               </span>
             )}
@@ -173,13 +178,13 @@ const SearchView: React.FC = () => {
             )}
           >
             <SlidersHorizontal className="w-3 h-3" />
-            Filters {showFilters && '✓'}
+            Filters {showFilters && <Check className="w-3 h-3" aria-hidden="true" />}
           </button>
         </div>
 
         {/* Type tabs */}
-        <div className="flex gap-2 mb-3 overflow-x-auto pb-0.5 no-scrollbar">
-          {SEARCH_TYPES.map((type, i) => (
+        <div className="flex flex-wrap gap-2 mb-3 pb-0.5 no-scrollbar sm:flex-nowrap sm:overflow-x-auto">
+          {SEARCH_TYPES.map(({ icon: Icon, ...type }, i) => (
             <button
               key={i}
               onClick={() => setSelectedType(i)}
@@ -190,15 +195,15 @@ const SearchView: React.FC = () => {
                   : 'bg-[#1e293b] border border-[#334155] text-slate-400 hover:text-white'
               )}
             >
-              <span>{type.icon}</span>
+              <Icon className="w-3.5 h-3.5" aria-hidden="true" />
               {type.label}
             </button>
           ))}
         </div>
 
         {/* Input */}
-        <div className="flex gap-2">
-          <div className="flex-1 flex items-center gap-2 bg-[#1e293b] border border-[#334155] rounded-xl px-4 py-2.5 focus-within:border-indigo-500/50 transition-colors">
+        <div className="flex gap-2 min-w-0">
+          <div className="flex-1 min-w-0 flex items-center gap-2 bg-[#1e293b] border border-[#334155] rounded-xl px-4 py-2.5 focus-within:border-indigo-500/50 transition-colors">
             <Search className="w-4 h-4 text-slate-400 flex-shrink-0" />
             <input
               type="text"
@@ -206,18 +211,18 @@ const SearchView: React.FC = () => {
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
               placeholder={SEARCH_TYPES[selectedType].placeholder}
-              className="flex-1 bg-transparent text-sm text-white placeholder-slate-500 outline-none"
+              className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-slate-500 outline-none"
             />
             {query && (
               <button onClick={() => setQuery('')} className="text-slate-500 hover:text-white transition-colors">
-                <ChevronUp className="w-3.5 h-3.5 rotate-180" />
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
           <button
             onClick={handleSearch}
             disabled={!query.trim() || isSearching}
-            className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm font-medium rounded-xl transition-all shadow-sm shadow-indigo-500/30"
+            className="flex shrink-0 items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm font-medium rounded-xl transition-all shadow-sm shadow-indigo-500/30"
           >
             {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
             Search

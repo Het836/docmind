@@ -15,8 +15,9 @@ import 'prismjs/components/prism-yaml';
 import 'prismjs/components/prism-css';
 import 'prismjs/components/prism-markdown';
 import {
-  Send, Bot, User, Loader2, ChevronDown, ChevronUp, FileText,
-  Zap, Sparkles, RotateCcw, Square, Copy, Check, Wifi, WifiOff,
+  Send, Sparkles, UserRound, Loader2, ChevronDown, ChevronUp, FileText,
+  Zap, RotateCcw, Square, Copy, Check, Wifi, WifiOff,
+  ClipboardList, Scale, Search,
 } from 'lucide-react';
 import { chatApi } from '../services/api';
 import { useDocumentStore } from '../store/documentStore';
@@ -26,12 +27,15 @@ import { clsx } from 'clsx';
 import toast from 'react-hot-toast';
 
 /* ─── Prompt templates ──────────────────────────────────────────── */
-const PROMPT_TEMPLATES = [
+const PROMPT_TEMPLATES: {
+  category: string;
+  icon: React.FC<{ className?: string }>;
+  accent: string;
+  templates: { label: string; prompt: string }[];
+}[] = [
   {
     category: 'Summarization',
-    icon: '📋',
-    gradient: 'from-indigo-500/15 to-purple-500/15',
-    border: 'border-indigo-500/25',
+    icon: ClipboardList,
     accent: 'text-indigo-400',
     templates: [
       { label: 'Executive Summary', prompt: 'Provide a concise executive summary of the key points in this document.' },
@@ -41,9 +45,7 @@ const PROMPT_TEMPLATES = [
   },
   {
     category: 'Legal & Compliance',
-    icon: '⚖️',
-    gradient: 'from-cyan-500/15 to-blue-500/15',
-    border: 'border-cyan-500/25',
+    icon: Scale,
     accent: 'text-cyan-400',
     templates: [
       { label: 'Key Clauses', prompt: 'What are the most important clauses and provisions in this document?' },
@@ -53,9 +55,7 @@ const PROMPT_TEMPLATES = [
   },
   {
     category: 'Analysis',
-    icon: '🔍',
-    gradient: 'from-emerald-500/15 to-teal-500/15',
-    border: 'border-emerald-500/25',
+    icon: Search,
     accent: 'text-emerald-400',
     templates: [
       { label: 'Data Points', prompt: 'Extract all key data points, statistics, and metrics from this document.' },
@@ -111,7 +111,7 @@ const CodeBlock: React.FC<{ language: string; code: string }> = ({ language, cod
   const tokens = grammar ? Prism.tokenize(code, grammar) : [code];
 
   return (
-    <div className="my-3 rounded-xl border border-[#334155] bg-[#090d16] overflow-hidden text-xs shadow-md">
+    <div className="my-3 rounded-xl border border-[#334155] bg-[#090d16] overflow-hidden text-xs">
       <div className="flex items-center justify-between px-3.5 py-2 bg-[#141d2e] border-b border-[#334155] text-slate-400 font-mono text-[11px]">
         <div className="flex items-center gap-2">
           <div className="flex gap-1.5">
@@ -314,13 +314,8 @@ const MessageBubble: React.FC<{ message: ConversationMessage }> = ({ message }) 
       onMouseLeave={() => setShowTime(false)}
     >
       {/* Avatar */}
-      <div className={clsx(
-        'flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center shadow-sm mt-0.5',
-        isUser
-          ? 'bg-indigo-600 shadow-indigo-500/30'
-          : 'bg-gradient-to-br from-indigo-500 to-purple-600 shadow-indigo-500/30'
-      )}>
-        {isUser ? <User className="w-3.5 h-3.5 text-white" /> : <Bot className="w-3.5 h-3.5 text-white" />}
+      <div className="flex-shrink-0 w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center shadow-sm mt-0.5">
+        {isUser ? <UserRound className="w-3.5 h-3.5 text-white" /> : <Sparkles className="w-3.5 h-3.5 text-white" />}
       </div>
 
       {/* Content */}
@@ -393,8 +388,8 @@ const MessageBubble: React.FC<{ message: ConversationMessage }> = ({ message }) 
 /* ─── Typing indicator ───────────────────────────────────────────── */
 const TypingIndicator = () => (
   <div className="flex gap-3 animate-fade-in">
-    <div className="w-8 h-8 flex-shrink-0 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
-      <Bot className="w-3.5 h-3.5 text-white" />
+    <div className="w-8 h-8 flex-shrink-0 rounded-full bg-indigo-600 flex items-center justify-center">
+      <Sparkles className="w-3.5 h-3.5 text-white" />
     </div>
     <div className="bg-[#1e293b] border border-[#334155] rounded-2xl rounded-tl-sm px-4 py-3">
       <div className="flex items-center gap-1 h-4">
@@ -710,7 +705,7 @@ const ChatView: React.FC = () => {
           <div className="w-6 h-6 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center">
             <Sparkles className="w-3 h-3 text-white" />
           </div>
-          <span className="text-sm font-semibold text-white">
+          <span className="text-sm font-semibold text-white min-w-0 truncate max-w-[42vw]">
             {selectedDoc ? selectedDoc.filename : 'All Documents'}
           </span>
           {selectedDoc && (
@@ -756,9 +751,8 @@ const ChatView: React.FC = () => {
           <div className="animate-fade-in max-w-2xl mx-auto">
             <div className="text-center mb-8">
               <div className="relative inline-block mb-4">
-                <div className="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl blur-xl opacity-40" />
-                <div className="relative w-16 h-16 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-xl shadow-indigo-500/30">
-                  <Bot className="w-8 h-8 text-white" />
+                <div className="relative w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-sm shadow-indigo-500/20">
+                  <Sparkles className="w-8 h-8 text-white" />
                 </div>
               </div>
               <h2 className="text-2xl font-bold text-white mb-2">DocMind AI</h2>
@@ -777,9 +771,9 @@ const ChatView: React.FC = () => {
             {/* Template grid */}
             <div className="space-y-3">
               {PROMPT_TEMPLATES.map((cat) => (
-                <div key={cat.category} className={clsx('rounded-2xl border bg-gradient-to-br p-4', cat.gradient, cat.border)}>
+                <div key={cat.category} className="rounded-xl border border-[#263740] bg-[#111C23] p-4">
                   <div className="flex items-center gap-2 mb-3">
-                    <span className="text-base">{cat.icon}</span>
+                    <cat.icon className="w-4 h-4 text-teal-400" aria-hidden="true" />
                     <h3 className={clsx('text-xs font-bold uppercase tracking-wider', cat.accent)}>{cat.category}</h3>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -856,6 +850,7 @@ const ChatView: React.FC = () => {
           {isStreaming ? (
             <button
               onClick={stopStream}
+              aria-label="Stop generation"
               className="flex-shrink-0 p-2 bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 text-red-400 rounded-xl transition-colors cursor-pointer"
               title="Stop generation"
             >
@@ -865,6 +860,7 @@ const ChatView: React.FC = () => {
             <button
               onClick={() => sendMessage(input)}
               disabled={!input.trim() || isBusy}
+              aria-label="Send message"
               className="flex-shrink-0 p-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl transition-all shadow-sm shadow-indigo-500/25 cursor-pointer"
             >
               {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}

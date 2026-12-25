@@ -29,8 +29,14 @@ const Dashboard: React.FC = () => {
     }
   }, [token, user, fetchDocuments, loadChats]);
 
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      useDocumentStore.getState().setIsSidebarOpen(false);
+    }
+  }, []);
+
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-[#0f172a]">
+    <div className="flex flex-col h-screen overflow-hidden bg-[#080D12]">
       <Navbar onUploadClick={() => setIsUploadOpen(true)} />
 
       <div className="flex flex-1 overflow-hidden">
@@ -69,17 +75,17 @@ const App: React.FC = () => {
         position="bottom-right"
         toastOptions={{
           style: {
-            background: '#1e293b',
-            color: '#f1f5f9',
-            border: '1px solid #334155',
-            borderRadius: '12px',
+            background: '#111C23',
+            color: '#E5EEF0',
+            border: '1px solid #263740',
+            borderRadius: '10px',
             fontSize: '14px',
           },
           success: {
-            iconTheme: { primary: '#22c55e', secondary: '#1e293b' },
+            iconTheme: { primary: '#34D399', secondary: '#111C23' },
           },
           error: {
-            iconTheme: { primary: '#ef4444', secondary: '#1e293b' },
+            iconTheme: { primary: '#F87171', secondary: '#111C23' },
           },
         }}
       />
