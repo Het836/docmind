@@ -16,6 +16,7 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
@@ -93,26 +94,33 @@ public class RagService {
 
     }
 
-    private void ensureConversationExists(String coversationId, User user, @NotBlank(message = "Question cannot be empty") String question) {
+    private void ensureConversationExists(String conversationId, User user, @NotBlank(message = "Question cannot be empty") String question) {
+        var existingConversation = conversationRepository.findById(conversationId);
+        if (existingConversation.isPresent()) {
+            Conversation conversation = existingConversation.get();
+            if (!conversation.getUser().getId().equals(user.getId())) {
+                throw new AccessDeniedException("Conversation does not belong to the authenticated user");
+            }
+            return;
+        }
 
-        conversationRepository.findByIdAndUser(coversationId, user)
-                .orElseGet(() -> {
-                    String title = question.length() > 50 ? question.substring(0,47)+"..." : question;
-                    return conversationRepository.save(
-                            Conversation.builder()
-                                    .id(coversationId)
-                                    .title(title)
-                                    .user(user)
-                                    .createdAt(LocalDateTime.now())
-                                    .updatedAt(LocalDateTime.now())
-                                    .build()
-                    );
-                });
+        String title = question.length() > 50 ? question.substring(0, 47) + "..." : question;
+        conversationRepository.save(
+                Conversation.builder()
+                        .id(conversationId)
+                        .title(title)
+                        .user(user)
+                        .createdAt(LocalDateTime.now())
+                        .updatedAt(LocalDateTime.now())
+                        .build()
+        );
     }
 
     // this streams
     public Flux<String> streamQuestionAnswer(ChatRequestDto request, User user) {
         log.info("Streaming query: '{}'", request.getQuestion());
+        String conversationId = request.getConversationId() != null ? request.getConversationId() : UUID.randomUUID().toString();
+        ensureConversationExists(conversationId, user, request.getQuestion());
         List<Document> relevantDocuments = isSimpleConversationalMessage(request.getQuestion())
                 ? Collections.emptyList()
                 : retrieveRelevantDocuments(
@@ -127,9 +135,11 @@ public class RagService {
         return chatClient.prompt()
                 .system(s -> s.param("doc_context", contextText))
                 .user(request.getQuestion())
-                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, request.getConversationId()))
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))
                 .stream()
-                .content();
+//                .content();
+                .content()
+                .concatWith(Flux.just("[DONE]"));
     }
 
     private boolean isSimpleConversationalMessage(String question) {

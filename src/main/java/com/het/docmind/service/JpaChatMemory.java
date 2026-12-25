@@ -6,9 +6,7 @@ import com.het.docmind.entity.MessageType;
 import com.het.docmind.repository.ChatMessageRepository;
 import com.het.docmind.repository.ConversationRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.chat.memory.ChatMemoryRepository;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
@@ -20,12 +18,9 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class JpaChatMemory implements ChatMemory {
     private final ChatMessageRepository chatMessageRepository;
-
-    private final ChatMemoryRepository chatMemoryRepository;
     private final ConversationRepository conversationRepository;
 
     @Transactional
@@ -36,20 +31,10 @@ public class JpaChatMemory implements ChatMemory {
             return;
         }
 
-        // get or create a new conversation
-
         Conversation conversation = conversationRepository.findById(conversationId)
-                .orElseGet(() -> {
-                    log.warn("Conversation {} not found when adding messages. Creating placeholder.", conversationId);
-                    return conversationRepository.save(
-                            Conversation.builder()
-                                    .id(conversationId)
-                                    .title("New Conversation")
-                                    .createdAt(LocalDateTime.now())
-                                    .updatedAt(LocalDateTime.now())
-                                    .build()
-                    );
-                });
+                .orElseThrow(() -> new IllegalStateException(
+                        "Conversation must be created before storing chat memory: " + conversationId
+                ));
 
         for(Message message: messages){
             MessageType type = switch (message.getMessageType()){
@@ -84,8 +69,9 @@ public class JpaChatMemory implements ChatMemory {
         }
 
 //        Collections.reverse(all);
-        all.sort(Comparator.comparing(ChatMessage::getCreatedAt)
-                .thenComparing(ChatMessage::getId));
+//        all.sort(Comparator.comparing(ChatMessage::getCreatedAt)
+//                .thenComparing(ChatMessage::getId));
+        all.sort(Comparator.comparing(ChatMessage::getCreatedAt));
 
         List<Message> springAiMessages = new ArrayList<>();
         for(ChatMessage chatMessage: all){

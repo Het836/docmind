@@ -37,6 +37,8 @@ public class ProjectConfig {
                         <document_context>
                         {doc_context}
                         </document_context>
+                        
+                        Produce markdown output.
 
                         """)
                 .defaultAdvisors(new SimpleLoggerAdvisor(), MessageChatMemoryAdvisor.builder(memory).build())
